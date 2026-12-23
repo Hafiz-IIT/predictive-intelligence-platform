@@ -9,6 +9,16 @@ class BacktestTests(unittest.TestCase):
         self.assertEqual(result["indices"], [2, 3, 4])
         self.assertEqual(len(result["actual"]), len(result["predicted"]))
 
+    def test_invalid_windows_and_non_finite_series_are_rejected(self):
+        with self.assertRaises(ValueError):
+            walk_forward_moving_average([1, 2, float("nan"), 4], window=2)
+        with self.assertRaises(ValueError):
+            walk_forward_moving_average([1, 2, 3], window=True)
+        with self.assertRaises(ValueError):
+            compare_windows([1, 2, 3, 4], [])
+        with self.assertRaises(ValueError):
+            compare_windows([1, 2, 3, 4], [2, 2])
+
     def test_window_comparison_sorted_by_mae(self):
         rows = compare_windows([1, 2, 3, 4, 5, 6], [1, 2, 3])
         self.assertLessEqual(rows[0]["mae"], rows[-1]["mae"])
