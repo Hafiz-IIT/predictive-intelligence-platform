@@ -53,3 +53,52 @@ def compare_windows(values: list[float], windows: list[int]) -> list[dict]:
         for window in windows
     ]
     return sorted(results, key=lambda row: (row["mae"], row["window"]))
+
+
+
+def select_window_then_test(
+    values: list[float],
+    windows: list[int],
+    *,
+    selection_fraction: float = 0.7,
+) -> dict:
+    """Select a moving-average window on an earlier segment and score once on a later holdout.
+
+    The holdout segment is never used to choose the window. Predictions remain
+    one-step-ahead and may use observations available before each prediction.
+    """
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) for value in values):
+        raise ValueError("values must contain only finite numbers")
+    if not windows or any(isinstance(w, bool) or not isinstance(w, int) or w < 1 for w in windows):
+        raise ValueError("windows must be non-empty positive integers")
+    if len(windows) != len(set(windows)):
+        raise ValueError("windows must be unique")
+    if isinstance(selection_fraction, bool) or not isinstance(selection_fraction, (int, float)) or not isfinite(selection_fraction) or not 0.5 <= selection_fraction < 1:
+        raise ValueError("selection_fraction must be in [0.5, 1)")
+    split = int(len(values) * selection_fraction)
+    largest_window = max(windows)
+    if split <= largest_window or len(values) - split < 1:
+        raise ValueError("series is too short for selection and holdout")
+
+    selection = compare_windows(values[:split], windows)
+    chosen = selection[0]["window"]
+    actual: list[float] = []
+    predicted: list[float] = []
+    indices: list[int] = []
+    for index in range(split, len(values)):
+        history = values[:index]
+        predicted.append(float(moving_average_forecast(history, chosen)))
+        actual.append(float(values[index]))
+        indices.append(index)
+    return {
+        "selected_window": chosen,
+        "selection_mae": selection[0]["mae"],
+        "holdout": {
+            "indices": indices,
+            "actual": actual,
+            "predicted": predicted,
+            "mae": mae(actual, predicted),
+        },
+        "selection_split_index": split,
+        "candidate_windows": list(windows),
+    }
