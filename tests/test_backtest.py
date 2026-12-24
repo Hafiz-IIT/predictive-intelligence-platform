@@ -1,6 +1,6 @@
 import unittest
 
-from backtest import compare_windows, walk_forward_moving_average
+from backtest import compare_windows, walk_forward_moving_average, select_window_on_training, evaluate_holdout
 
 
 class BacktestTests(unittest.TestCase):
@@ -18,6 +18,29 @@ class BacktestTests(unittest.TestCase):
             compare_windows([1, 2, 3, 4], [1, 1])
         with self.assertRaises(ValueError):
             compare_windows([1, float("nan"), 3, 4], [1])
+
+
+    def test_window_selection_uses_training_only_and_holdout_has_naive_baseline(self):
+        train = [10, 11, 10, 12, 11, 12, 11, 13]
+        selection = select_window_on_training(train, [2, 3, 4])
+        result = evaluate_holdout(train, [13, 14, 12, 15], window=selection["selected_window"])
+        self.assertEqual(result["evaluation"], "rolling_origin_holdout")
+        self.assertEqual(result["train_count"], len(train))
+        self.assertEqual(result["holdout_count"], 4)
+        self.assertEqual(len(result["naive_predicted"]), 4)
+        self.assertIsNotNone(result["skill_vs_naive"])
+
+    def test_holdout_values_do_not_enter_window_selection(self):
+        train = [1, 2, 1, 2, 1, 2]
+        selected = select_window_on_training(train, [1, 2, 3])["selected_window"]
+        _ = evaluate_holdout(train, [1000, -1000, 1000], window=selected)
+        self.assertEqual(selected, select_window_on_training(train, [1, 2, 3])["selected_window"])
+
+    def test_holdout_rejects_invalid_inputs(self):
+        with self.assertRaises(ValueError):
+            evaluate_holdout([1, 2], [3], window=3)
+        with self.assertRaises(ValueError):
+            evaluate_holdout([1, 2, 3], [float("nan")], window=2)
 
     def test_window_comparison_sorted_by_mae(self):
         rows = compare_windows([1, 2, 3, 4, 5, 6], [1, 2, 3])
