@@ -18,3 +18,8 @@ jobs:
           python -m pip wheel . --no-deps --wheel-dir dist
           python -m pip install --no-deps dist/*.whl
           python -c "import predictive_intelligence_platform, backtest"
+      - name: Build and verify installed wheel
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir dist
+          python -m pip install --no-deps dist/*.whl
+          python -c "import predictive_intelligence_platform, backtest"
