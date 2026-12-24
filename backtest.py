@@ -57,3 +57,32 @@ def evaluate_holdout(train: list[float], holdout: list[float], *, window: int) -
             "mae": model_mae, "naive_mae": naive_mae, "skill_vs_naive": skill,
             "window": window, "train_count": len(train), "holdout_count": len(future),
             "evaluation": "rolling_origin_holdout"}
+
+
+def select_window_on_training(train: list[float], windows: list[int]) -> dict:
+    """Choose a moving-average window using training history only."""
+    data = _finite_series(train, "train")
+    candidates = compare_windows(data, windows)
+    return {"selected_window": candidates[0]["window"], "training_scores": candidates}
+
+
+def evaluate_holdout(train: list[float], holdout: list[float], *, window: int) -> dict:
+    """Rolling-origin holdout evaluation; each forecast sees only past values."""
+    history = _finite_series(train, "train")
+    future = _finite_series(holdout, "holdout")
+    _positive_int(window, "window")
+    if len(history) < window:
+        raise ValueError("training history must be at least window length")
+    actual, predicted, naive = [], [], []
+    for value in future:
+        predicted.append(float(moving_average_forecast(history, window)))
+        naive.append(float(history[-1]))
+        actual.append(value)
+        history.append(value)
+    model_mae = mae(actual, predicted)
+    naive_mae = mae(actual, naive)
+    skill = None if naive_mae == 0 else 1.0 - model_mae / naive_mae
+    return {"actual": actual, "predicted": predicted, "naive_predicted": naive,
+            "mae": model_mae, "naive_mae": naive_mae, "skill_vs_naive": skill,
+            "window": window, "train_count": len(train), "holdout_count": len(future),
+            "evaluation": "rolling_origin_holdout"}
