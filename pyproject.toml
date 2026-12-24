@@ -11,4 +11,4 @@ license={text="MIT"}
 authors=[{name="Syed Hafiz Ali"}]
 
 [tool.setuptools]
-py-modules=["predictive_intelligence_platform"]
+py-modules=["predictive_intelligence_platform", "backtest"]
