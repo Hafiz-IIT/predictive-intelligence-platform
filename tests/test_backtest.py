@@ -49,3 +49,13 @@ class BacktestTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_holdout_rejects_empty_evaluation_window(self):
+        with self.assertRaisesRegex(ValueError, "at least one"):
+            evaluate_holdout([1, 2, 3], [], window=2)
+
+    def test_holdout_evaluation_does_not_mutate_training_input(self):
+        train = [2, 4, 3, 5]
+        original = list(train)
+        evaluate_holdout(train, [6, 7], window=2)
+        self.assertEqual(train, original)
